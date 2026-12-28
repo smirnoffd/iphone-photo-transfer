@@ -4,17 +4,17 @@
     };
     objectVersion = 56;
     objects = {
-        000000000000000000000001 = {
+        A00000000000000000000001 = {
             isa = PBXProject;
             attributes = {
                 LastUpgradeCheck = 1500;
                 TargetAttributes = {
-                    000000000000000000000002 = {
+                    A00000000000000000000002 = {
                         CreatedOnToolsVersion = 15.0;
                     };
                 };
             };
-            buildConfigurationList = 000000000000000000000007;
+            buildConfigurationList = A00000000000000000000007;
             compatibilityVersion = "Xcode 14.0";
             developmentRegion = en;
             hasScannedForEncodings = 0;
@@ -22,21 +22,21 @@
                 en,
                 Base,
             );
-            mainGroup = 000000000000000000000015;
-            productRefGroup = 000000000000000000000016;
+            mainGroup = A00000000000000000000015;
+            productRefGroup = A00000000000000000000016;
             projectDirPath = "";
             projectRoot = "";
             targets = (
-                000000000000000000000002,
+                A00000000000000000000002,
             );
         };
-        000000000000000000000002 = {
+        A00000000000000000000002 = {
             isa = PBXNativeTarget;
-            buildConfigurationList = 000000000000000000000008;
+            buildConfigurationList = A00000000000000000000008;
             buildPhases = (
-                000000000000000000000009,
-                00000000000000000000000A,
-                00000000000000000000000B,
+                A00000000000000000000009,
+                A0000000000000000000000A,
+                A0000000000000000000000B,
             );
             buildRules = (
             );
@@ -44,10 +44,10 @@
             );
             name = IPhonePhotoTransfer;
             productName = IPhonePhotoTransfer;
-            productReference = 000000000000000000000014;
+            productReference = A00000000000000000000014;
             productType = "com.apple.product-type.application";
         };
-        000000000000000000000003 = {
+        A00000000000000000000003 = {
             isa = XCBuildConfiguration;
             buildSettings = {
                 ALWAYS_SEARCH_USER_PATHS = NO;
@@ -72,7 +72,7 @@
             };
             name = Debug;
         };
-        000000000000000000000004 = {
+        A00000000000000000000004 = {
             isa = XCBuildConfiguration;
             buildSettings = {
                 ALWAYS_SEARCH_USER_PATHS = NO;
@@ -92,7 +92,7 @@
             };
             name = Release;
         };
-        000000000000000000000005 = {
+        A00000000000000000000005 = {
             isa = XCBuildConfiguration;
             buildSettings = {
                 CODE_SIGN_STYLE = Automatic;
@@ -114,7 +114,7 @@
             };
             name = Debug;
         };
-        000000000000000000000006 = {
+        A00000000000000000000006 = {
             isa = XCBuildConfiguration;
             buildSettings = {
                 CODE_SIGN_STYLE = Automatic;
@@ -136,110 +136,110 @@
             };
             name = Release;
         };
-        000000000000000000000007 = {
+        A00000000000000000000007 = {
             isa = XCConfigurationList;
             buildConfigurations = (
-                000000000000000000000003,
-                000000000000000000000004,
+                A00000000000000000000003,
+                A00000000000000000000004,
             );
             defaultConfigurationIsVisible = 0;
             defaultConfigurationName = Release;
         };
-        000000000000000000000008 = {
+        A00000000000000000000008 = {
             isa = XCConfigurationList;
             buildConfigurations = (
-                000000000000000000000005,
-                000000000000000000000006,
+                A00000000000000000000005,
+                A00000000000000000000006,
             );
             defaultConfigurationIsVisible = 0;
             defaultConfigurationName = Release;
         };
-        000000000000000000000009 = {
+        A00000000000000000000009 = {
             isa = PBXSourcesBuildPhase;
             buildActionMask = 2147483647;
             files = (
-                000000000000000000000017,
-                000000000000000000000018,
-                000000000000000000000019,
+                A00000000000000000000017,
+                A00000000000000000000018,
+                A00000000000000000000019,
             );
             runOnlyForDeploymentPostprocessing = 0;
         };
-        00000000000000000000000A = {
+        A0000000000000000000000A = {
             isa = PBXFrameworksBuildPhase;
             buildActionMask = 2147483647;
             files = (
             );
             runOnlyForDeploymentPostprocessing = 0;
         };
-        00000000000000000000000B = {
+        A0000000000000000000000B = {
             isa = PBXResourcesBuildPhase;
             buildActionMask = 2147483647;
             files = (
             );
             runOnlyForDeploymentPostprocessing = 0;
         };
-        000000000000000000000010 = {
+        A00000000000000000000010 = {
             isa = PBXFileReference;
             lastKnownFileType = sourcecode.swift;
             path = App.swift;
             sourceTree = "<group>";
         };
-        000000000000000000000011 = {
+        A00000000000000000000011 = {
             isa = PBXFileReference;
             lastKnownFileType = sourcecode.swift;
             path = ContentView.swift;
             sourceTree = "<group>";
         };
-        000000000000000000000012 = {
+        A00000000000000000000012 = {
             isa = PBXFileReference;
             lastKnownFileType = sourcecode.swift;
             path = TransferManager.swift;
             sourceTree = "<group>";
         };
-        000000000000000000000013 = {
+        A00000000000000000000013 = {
             isa = PBXFileReference;
             lastKnownFileType = text.plist.xml;
             path = Info.plist;
             sourceTree = "<group>";
         };
-        000000000000000000000014 = {
+        A00000000000000000000014 = {
             isa = PBXFileReference;
             explicitFileType = wrapper.application;
             includeInIndex = 0;
             path = IPhonePhotoTransfer.app;
             sourceTree = BUILT_PRODUCTS_DIR;
         };
-        000000000000000000000015 = {
+        A00000000000000000000015 = {
             isa = PBXGroup;
             children = (
-                000000000000000000000010,
-                000000000000000000000011,
-                000000000000000000000012,
-                000000000000000000000013,
+                A00000000000000000000010,
+                A00000000000000000000011,
+                A00000000000000000000012,
+                A00000000000000000000013,
             );
             path = IPhonePhotoTransfer;
             sourceTree = "<group>";
         };
-        000000000000000000000016 = {
+        A00000000000000000000016 = {
             isa = PBXGroup;
             children = (
-                000000000000000000000014,
+                A00000000000000000000014,
             );
             name = Products;
             sourceTree = "<group>";
         };
-        000000000000000000000017 = {
+        A00000000000000000000017 = {
             isa = PBXBuildFile;
-            fileRef = 000000000000000000000010;
+            fileRef = A00000000000000000000010;
         };
-        000000000000000000000018 = {
+        A00000000000000000000018 = {
             isa = PBXBuildFile;
-            fileRef = 000000000000000000000011;
+            fileRef = A00000000000000000000011;
         };
-        000000000000000000000019 = {
+        A00000000000000000000019 = {
             isa = PBXBuildFile;
-            fileRef = 000000000000000000000012;
+            fileRef = A00000000000000000000012;
         };
     };
-    rootObject = 000000000000000000000001;
+    rootObject = A00000000000000000000001;
 }

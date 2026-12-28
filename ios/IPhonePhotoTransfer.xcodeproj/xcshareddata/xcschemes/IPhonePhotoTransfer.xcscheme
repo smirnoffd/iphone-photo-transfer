@@ -5,7 +5,7 @@
          <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES">
             <BuildableReference
                BUILDableName = "IPhonePhotoTransfer.app"
-               BlueprintIdentifier = "000000000000000000000002"
+               BlueprintIdentifier = "A00000000000000000000002"
                BuildableIdentifier = "primary"
                BlueprintName = "IPhonePhotoTransfer">
             </BuildableReference>
@@ -33,7 +33,7 @@
       <BuildableProductRunnable runnableDebuggingMode = "0">
          <BuildableReference
             BUILDableName = "IPhonePhotoTransfer.app"
-            BlueprintIdentifier = "000000000000000000000002"
+            BlueprintIdentifier = "A00000000000000000000002"
             BuildableIdentifier = "primary"
             BlueprintName = "IPhonePhotoTransfer">
          </BuildableReference>
@@ -45,7 +45,7 @@
       <BuildableProductRunnable runnableDebuggingMode = "0">
          <BuildableReference
             BUILDableName = "IPhonePhotoTransfer.app"
-            BlueprintIdentifier = "000000000000000000000002"
+            BlueprintIdentifier = "A00000000000000000000002"
             BuildableIdentifier = "primary"
             BlueprintName = "IPhonePhotoTransfer">
          </BuildableReference>
