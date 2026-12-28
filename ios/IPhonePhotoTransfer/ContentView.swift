@@ -13,11 +13,11 @@ struct ContentView: View {
                 Section(header: Text("Desktop connection")) {
                     TextField("http://192.168.1.2:8765", text: $manager.serverURL)
                         .keyboardType(.URL)
-                        .autocapitalization(.none)
-                        .disableAutocapitalization(true)
+                        .textInputAutocapitalization(.never)
+                        .disableAutocorrection(true)
                     SecureField("Transfer token", text: $manager.token)
-                        .autocapitalization(.none)
-                        .disableAutocapitalization(true)
+                        .textInputAutocapitalization(.never)
+                        .disableAutocorrection(true)
                     Button("Check connection") {
                         Task {
                             await manager.checkConnection()
@@ -28,7 +28,9 @@ struct ContentView: View {
 
                 Section(header: Text("iPhone to computer")) {
                     Button("Choose photos or videos") {
-                        showPicker = true
+                        Task {
+                            showPicker = await manager.requestLibraryAccess()
+                        }
                     }
                     Button("Send all photos and videos") {
                         Task {
@@ -89,7 +91,7 @@ struct AssetPicker: UIViewControllerRepresentable {
     let onFinish: ([PHAsset]) -> Void
 
     func makeUIViewController(context: Context) -> PHPickerViewController {
-        var configuration = PHPickerConfiguration()
+        var configuration = PHPickerConfiguration(photoLibrary: .shared())
         configuration.filter = .imagesAndVideos
         configuration.selectionLimit = 0
         let picker = PHPickerViewController(configuration: configuration)

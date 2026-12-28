@@ -4,10 +4,11 @@
       <BuildActionEntries>
          <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES">
             <BuildableReference
-               BUILDableName = "IPhonePhotoTransfer.app"
+               BuildableName = "IPhonePhotoTransfer.app"
                BlueprintIdentifier = "A00000000000000000000002"
                BuildableIdentifier = "primary"
-               BlueprintName = "IPhonePhotoTransfer">
+               BlueprintName = "IPhonePhotoTransfer"
+               ReferencedContainer = "container:IPhonePhotoTransfer.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -32,10 +33,11 @@
       allowLocationSimulation = "YES">
       <BuildableProductRunnable runnableDebuggingMode = "0">
          <BuildableReference
-            BUILDableName = "IPhonePhotoTransfer.app"
+            BuildableName = "IPhonePhotoTransfer.app"
             BlueprintIdentifier = "A00000000000000000000002"
             BuildableIdentifier = "primary"
-            BlueprintName = "IPhonePhotoTransfer">
+            BlueprintName = "IPhonePhotoTransfer"
+            ReferencedContainer = "container:IPhonePhotoTransfer.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -44,10 +46,11 @@
       shouldUseLaunchSchemeActions = "YES">
       <BuildableProductRunnable runnableDebuggingMode = "0">
          <BuildableReference
-            BUILDableName = "IPhonePhotoTransfer.app"
+            BuildableName = "IPhonePhotoTransfer.app"
             BlueprintIdentifier = "A00000000000000000000002"
             BuildableIdentifier = "primary"
-            BlueprintName = "IPhonePhotoTransfer">
+            BlueprintName = "IPhonePhotoTransfer"
+            ReferencedContainer = "container:IPhonePhotoTransfer.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

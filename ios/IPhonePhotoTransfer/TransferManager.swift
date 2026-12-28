@@ -97,17 +97,20 @@ final class TransferManager: ObservableObject {
         isBusy = true
         status = "Loading photo library…"
         defer { isBusy = false }
-        do {
-            let assets = fetchAllAssets()
-            guard !assets.isEmpty else {
-                status = TransferError.noFiles.localizedDescription
-                return false
-            }
-            return await performSend(assets)
-        } catch {
-            status = error.localizedDescription
+        guard await requestLibraryAccess() else { return false }
+        let assets = fetchAllAssets()
+        guard !assets.isEmpty else {
+            status = TransferError.noFiles.localizedDescription
             return false
         }
+        return await performSend(assets)
+    }
+
+    func requestLibraryAccess() async -> Bool {
+        let access = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
+        if access == .authorized || access == .limited { return true }
+        status = "Allow photo library access in Settings to send files"
+        return false
     }
 
     private func performSend(_ assets: [PHAsset]) async -> Bool {
