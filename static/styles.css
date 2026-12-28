@@ -1,0 +1,32 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  background: #111827;
+  color: #e5e7eb;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px; }
+main { max-width: 1000px; margin: 0 auto; }
+main.narrow { max-width: 600px; }
+header, .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+h1 { margin: 0 0 6px; font-size: 1.7rem; }
+h2 { margin: 0; font-size: 1.15rem; }
+p { line-height: 1.5; }
+a { color: #93c5fd; }
+.panel { background: #1f2937; border: 1px solid #374151; border-radius: 12px; padding: 20px; margin-top: 20px; }
+button, .file-label { border: 0; border-radius: 8px; padding: 10px 16px; background: #2563eb; color: white; cursor: pointer; font: inherit; }
+button:disabled { opacity: .45; cursor: default; }
+.actions { justify-content: flex-start; margin: 16px 0; }
+.photo-list { display: grid; gap: 8px; max-height: 55vh; overflow: auto; }
+.photo-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 10px; background: #111827; border-radius: 8px; cursor: pointer; }
+.photo-row small { color: #9ca3af; white-space: nowrap; }
+input[type="file"] { display: block; margin: 18px 0; max-width: 100%; }
+.file-label { display: inline-block; }
+code { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  body { padding: 14px; }
+  header, .row { align-items: flex-start; flex-direction: column; }
+  .photo-row { grid-template-columns: auto 1fr; }
+  .photo-row small { grid-column: 2; }
+}

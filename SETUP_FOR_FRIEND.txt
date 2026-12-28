@@ -1,0 +1,17 @@
+IPHONE PHOTO TRANSFER - GITHUB ACTIONS MIGRATION
+
+Подробная инструкция на русском языке: SETUP_FOR_FRIEND.html.
+Откройте этот HTML-файл в браузере.
+
+Короткий порядок:
+1. Загрузите проект в свободный GitHub репозиторий, включая .github/workflows/build-ios.yml.
+2. Запустите workflow Build iPhone Photo Transfer в разделе Actions.
+3. Скачайте артефакт iPhonePhotoTransfer-unsigned-ipa и извлеките IPA.
+4. Установите IPA на iPhone X и iPhone 16 Pro Max через Sideloadly или AltStore с бесплатным Apple ID.
+5. На computer с достаточным свободным местом запустите:
+   python3 app.py --migrate --port 8765 --open
+6. На iPhone X нажмите Send all photos and videos.
+7. На iPhone 16 Pro Max нажмите Receive pending files и разрешите доступ к Photos.
+8. Проверьте количество файлов и метаданные на нескольких тестовых элементах.
+
+Важно: EXIF/GPS/дата находятся в оригинальном файле, но альбомы, избранное, правки и Live Photo pairing PhotoKit не гарантирует. Бесплатная подпись Sideloadly обычно действует 7 дней. iCloud для этой схемы не нужен.

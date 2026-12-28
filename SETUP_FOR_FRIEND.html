@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Перенос фото с iPhone X на iPhone 16 Pro Max</title>
+  <style>
+    :root { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; line-height: 1.55; }
+    body { margin: 0; background: #f3f4f6; color: #111827; }
+    main { max-width: 920px; margin: 0 auto; padding: 28px 18px 48px; }
+    header, section { background: #fff; border: 1px solid #d1d5db; border-radius: 12px; padding: 22px; margin-bottom: 18px; }
+    header { background: #1f2937; color: #f9fafb; border-color: #1f2937; }
+    h1 { margin: 0 0 8px; font-size: 1.75rem; }
+    h2 { margin-top: 0; font-size: 1.3rem; }
+    p { margin: 10px 0; }
+    ol, ul { padding-left: 24px; }
+    li { margin: 8px 0; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+    code { overflow-wrap: anywhere; }
+    pre { padding: 12px; overflow-x: auto; background: #111827; color: #f3f4f6; border-radius: 8px; }
+    .note { border-left: 4px solid #2563eb; padding-left: 14px; }
+    .warning { border-left: 4px solid #d97706; padding-left: 14px; }
+    .muted { color: #4b5563; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #111827; color: #e5e7eb; }
+      header, section { background: #1f2937; border-color: #374151; }
+      header { background: #030712; }
+      .muted { color: #d1d5db; }
+      pre { background: #030712; }
+    }
+    @media print {
+      body, header, section { background: #fff; color: #000; }
+      pre { background: #f3f4f6; color: #000; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Перенос фото и видео между iPhone</h1>
+    <p>iPhone X на iOS 16 → computer → iPhone 16 Pro Max на iOS 18 и новее</p>
+    <p>GitHub Actions собирает приложение. iCloud и платная подписка Apple для этого способа не нужны.</p>
+  </header>
+
+  <section>
+    <h2>1. Подготовьте GitHub Actions</h2>
+    <ol>
+      <li>Создайте бесплатный репозиторий на GitHub и загрузите в него содержимое папки <code>iphone-photo-transfer</code>, включая скрытую папку <code>.github</code>.</li>
+      <li>Workflow уже находится здесь: <code>.github/workflows/build-ios.yml</code>.</li>
+      <li>Откройте в репозитории раздел <strong>Actions</strong>, выберите <strong>Build iPhone Photo Transfer</strong> и нажмите <strong>Run workflow</strong>.</li>
+      <li>Дождитесь завершения сборки. GitHub соберёт проект на macOS runner и создаст артефакт <code>iPhonePhotoTransfer-unsigned-ipa</code>.</li>
+      <li>Скачайте артефакт, распакуйте ZIP и извлеките файл <code>IPhonePhotoTransfer-unsigned.ipa</code>.</li>
+    </ol>
+    <p class="note">Для публичного репозитория Actions обычно бесплатен в пределах квоты. Для приватного репозитория используется включённая квота минут; при её превышении оплата начисляется за минуты macOS runner. Workflow не требует пароля Apple ID.</p>
+  </section>
+
+  <section>
+    <h2>2. Установите приложение на оба iPhone</h2>
+    <ol>
+      <li>Подключите iPhone X к computer по USB и установите <code>IPhonePhotoTransfer-unsigned.ipa</code> через <strong>Sideloadly</strong> или <strong>AltStore</strong> с бесплатным Apple ID.</li>
+      <li>Повторите установку на iPhone 16 Pro Max.</li>
+      <li>Если iOS попросит доверие разработчика, откройте <strong>Settings → General → VPN &amp; Device Management</strong> и доверие сертификат.</li>
+      <li>Разрешите доступ к <strong>Local Network</strong> и <strong>Photos</strong>.</li>
+    </ol>
+    <p class="warning">Бесплатная подпись обычно действует 7 дней. Для разового переноса этого достаточно, но после истечения срока приложение нужно будет заново подписать. Workflow создаёт неподписанный IPA специально для повторной подписи Sideloadly.</p>
+  </section>
+
+  <section>
+    <h2>3. Запустите migration server на computer</h2>
+    <p>На computer должно быть достаточно свободного места для всех оригинальных фото и видео.</p>
+    <pre>cd iphone-photo-transfer
+python3 app.py --migrate --port 8765 --open</pre>
+    <ol>
+      <li>Подключите оба iPhone к одной Wi-Fi-сети с computer.</li>
+      <li>Разрешите Python через файрвол computer.</li>
+      <li>Скопируйте из терминала или desktop-страницы <strong>iPhone companion server</strong> и <strong>iPhone companion token</strong>.</li>
+      <li>Введите одинаковые server и token в companion на обоих iPhone и нажмите <strong>Check connection</strong>.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>4. Скопируйте содержимое iPhone X</h2>
+    <ol>
+      <li>На iPhone X откройте companion и нажмите <strong>Send all photos and videos</strong>.</li>
+      <li>Приложение экспортирует оригинальные ресурсы через <code>PHAssetResourceManager</code> и загружает их на computer.</li>
+      <li>Не закрывайте приложение и не блокируйте iPhone во время передачи. Можно выбирать файлы вручную кнопкой <strong>Choose photos or videos</strong>.</li>
+    </ol>
+    <p>Live Photo будут пропущены с предупреждением, потому что их связка изображения и видео требует отдельной обработки.</p>
+  </section>
+
+  <section>
+    <h2>5. Сохраните файлы на iPhone 16 Pro Max</h2>
+    <ol>
+      <li>На iPhone 16 Pro Max нажмите <strong>Receive pending files</strong>.</li>
+      <li>Разрешите доступ к Photos.</li>
+      <li>Приложение скачает оригинальные файлы, сохранит их через <code>PHPhotoLibrary</code> и подтвердит каждый файл серверу на компьютере.</li>
+      <li>Если передача прервалась, запустите <strong>Receive pending files</strong> снова: подтверждённые файлы уже перемещены в Sent, а незавершённые останутся в очереди.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>6. Метаданные и ограничения</h2>
+    <ul>
+      <li>JPEG-конвертация отключена: исходные файлы не перекодируются.</li>
+      <li>Оригинальный файл содержит EXIF, дату съёмки, GPS и другие поля. Копирование не перекодирует файл, но сохранение через PhotoKit и отображение метаданных нужно проверить на нескольких тестовых фотографиях после переноса.</li>
+      <li><strong>Album membership, Favorites, edits, faces и Live Photo pairing PhotoKit не гарантирует.</strong> Это метаданные библиотеки iPhone, а не только поля внутри файла.</li>
+      <li>Минимальная версия iOS для приложения — iOS 16.0 или новее. iPhone X поддерживает iOS 16; iPhone 16 Pro Max поддерживает iOS 18 и новее. iOS 27 здесь не тестировалась.</li>
+      <li>После проверки можно удалить временные копии с computer. Не удаляйте исходники на iPhone X до успешной проверки на iPhone 16 Pro Max.</li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

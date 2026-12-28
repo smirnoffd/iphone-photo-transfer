@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>iPhone Photo Transfer</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>iPhone Photo Transfer</h1>
+        <p>USB import and local Wi-Fi transfer</p>
+      </div>
+      <a id="iphone-link" href="/iphone">Safari upload fallback</a>
+    </header>
+
+    <section class="panel">
+      <h2>Computer to iPhone Photos</h2>
+      <p>Enter these values in the iPhone companion app. Both devices must use the same Wi-Fi network.</p>
+      <p>Server: <code id="iphone-server"></code></p>
+      <p>Token: <code id="iphone-token"></code></p>
+      <input id="outgoing-files" type="file" accept="image/*,video/*" multiple>
+      <button id="queue-files" type="button" disabled>Add selected files to iPhone queue</button>
+      <p id="outgoing-status" role="status"></p>
+      <div id="outgoing-list" class="photo-list"></div>
+    </section>
+
+    <section class="panel">
+      <div class="row">
+        <h2>USB import from iPhone</h2>
+        <button id="refresh" type="button">Refresh</button>
+      </div>
+      <p id="status" role="status">Checking iPhone…</p>
+      <div class="row actions">
+        <button id="import-selected" type="button" disabled>Import selected</button>
+        <button id="import-all" type="button" disabled>Import all</button>
+      </div>
+      <p id="destination"></p>
+      <div id="photo-list" class="photo-list"></div>
+    </section>
+
+    <section class="panel">
+      <h2>iPhone to computer</h2>
+      <p>Use the companion app to send photos and videos. They are saved in <code>From iPhone</code>. The Safari page is a fallback.</p>
+    </section>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

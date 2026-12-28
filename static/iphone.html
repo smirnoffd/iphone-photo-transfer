@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Upload photos to computer</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <main class="narrow">
+    <header>
+      <div>
+        <h1>Upload to computer</h1>
+        <p>Select photos from the iPhone gallery</p>
+      </div>
+    </header>
+    <section class="panel">
+      <p>Make sure the iPhone and computer are connected to the same Wi-Fi network. The original photo files will be uploaded without converting them.</p>
+      <form id="upload-form" method="post" enctype="multipart/form-data">
+        <label class="file-label" for="photos">Choose photos</label>
+        <input id="photos" name="photos" type="file" accept="image/*" multiple required>
+        <p id="selected-count"></p>
+        <button type="submit">Upload photos</button>
+      </form>
+      <p id="upload-status" role="status"></p>
+    </section>
+  </main>
+  <script>
+    const token = new URLSearchParams(location.search).get('token') || '';
+    const form = document.getElementById('upload-form');
+    form.action = '/upload?token=' + encodeURIComponent(token);
+    document.getElementById('photos').addEventListener('change', (event) => {
+      const count = event.target.files.length;
+      document.getElementById('selected-count').textContent = count + ' photo(s) selected';
+    });
+  </script>
+</body>
+</html>
