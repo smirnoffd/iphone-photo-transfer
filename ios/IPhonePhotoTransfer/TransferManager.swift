@@ -10,7 +10,7 @@ enum TransferError: LocalizedError {
     case photosPermission
     case invalidAsset
     case noFiles
-    case livePhotoNotSupported
+    case incompleteLivePhoto
 
     var errorDescription: String? {
         switch self {
@@ -26,8 +26,8 @@ enum TransferError: LocalizedError {
             return "The original asset could not be exported or saved"
         case .noFiles:
             return "No photos or videos were found"
-        case .livePhotoNotSupported:
-            return "Live Photos require separate pairing and were skipped"
+        case .incompleteLivePhoto:
+            return "A Live Photo is missing its photo or video part"
         }
     }
 }
@@ -45,7 +45,6 @@ struct ExportedFile {
     let url: URL
     let filename: String
     let contentType: String
-    let isVideo: Bool
 }
 
 private final class PhotoChangeState: @unchecked Sendable {
@@ -115,24 +114,27 @@ final class TransferManager: ObservableObject {
 
     private func performSend(_ assets: [PHAsset]) async -> Bool {
         var uploaded = 0
-        var skipped = 0
+        var livePhotos = 0
+        var stillOnly = 0
         for (index, asset) in assets.enumerated() {
             status = "Exporting \(index + 1) of \(assets.count)…"
             do {
-                try await exportAndUpload(asset)
+                if try await exportAndUpload(asset) {
+                    livePhotos += 1
+                } else if asset.mediaSubtypes.contains(.photoLive) {
+                    stillOnly += 1
+                }
                 uploaded += 1
             } catch {
-                if let transferError = error as? TransferError,
-                   case .livePhotoNotSupported = transferError {
-                    skipped += 1
-                    continue
-                }
-                status = "Export failed: \(error.localizedDescription)"
+                status = "Export failed at item \(index + 1): \(error.localizedDescription)"
                 return false
             }
         }
-        status = "Uploaded \(uploaded) file(s); skipped \(skipped) Live Photo(s)"
-        return uploaded > 0 || skipped == 0
+        status = "Uploaded \(uploaded) item(s), including \(livePhotos) Live Photo(s)"
+        if stillOnly > 0 {
+            status += "; \(stillOnly) Live Photo(s) had no video and were sent as still photos"
+        }
+        return true
     }
 
     private func fetchAllAssets() -> [PHAsset] {
@@ -149,28 +151,47 @@ final class TransferManager: ObservableObject {
         return assets
     }
 
-    private func exportAndUpload(_ asset: PHAsset) async throws {
-        let file = try await exportAsset(asset)
-        defer { try? FileManager.default.removeItem(at: file.url.deletingLastPathComponent()) }
-        try await upload(file)
-    }
-
-    private func exportAsset(_ asset: PHAsset) async throws -> ExportedFile {
-        let resourceManager = PHAssetResourceManager.default()
-        let resources = resourceManager.assetResources(for: asset)
-        if resources.contains(where: { $0.type == .pairedVideo }) {
-            throw TransferError.livePhotoNotSupported
-        }
+    /// Returns true when the asset was sent as a Live Photo pair.
+    private func exportAndUpload(_ asset: PHAsset) async throws -> Bool {
+        let resources = PHAssetResource.assetResources(for: asset)
         let isVideo = asset.mediaType == .video
-        guard let resource = resources.first(where: { isVideo ? $0.type == .video : $0.type == .photo }) ??
-                resources.first(where: { isVideo ? $0.type == .fullSizeVideo : $0.type == .fullSizePhoto }) else {
+        let primaryType: PHAssetResourceType = isVideo ? .video : .photo
+        let fallbackType: PHAssetResourceType = isVideo ? .fullSizeVideo : .fullSizePhoto
+        guard let main = resources.first(where: { $0.type == primaryType })
+                ?? resources.first(where: { $0.type == fallbackType }) else {
             throw TransferError.invalidAsset
         }
-        let type = UTType(resource.uniformTypeIdentifier) ?? (isVideo ? .movie : .image)
-        let filename = resource.originalFilename ?? "asset.\(type.preferredFilenameExtension ?? (isVideo ? "mov" : "jpg"))"
+        var motion: PHAssetResource?
+        if !isVideo {
+            motion = resources.first(where: { $0.type == .pairedVideo })
+                ?? resources.first(where: { $0.type == .fullSizePairedVideo })
+        }
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        // Both halves of a Live Photo share a marker, so the receiver can pair them.
+        let marker = motion == nil
+            ? ""
+            : "__live-" + UUID().uuidString.replacingOccurrences(of: "-", with: "")
+        let mainFile = try await export(main, to: directory, marker: marker)
+        var files = [mainFile]
+        if let motion = motion {
+            let motionFile = try await export(motion, to: directory, marker: marker)
+            files.append(motionFile)
+        }
+        try await upload(files)
+        return motion != nil
+    }
+
+    private func export(_ resource: PHAssetResource, to directory: URL, marker: String) async throws -> ExportedFile {
+        let original = resource.originalFilename as NSString
+        let type = UTType(resource.uniformTypeIdentifier)
+        let pathExtension = original.pathExtension.isEmpty
+            ? (type?.preferredFilenameExtension ?? "dat")
+            : original.pathExtension
+        let filename = "\(original.deletingPathExtension)\(marker).\(pathExtension)"
         let fileURL = directory.appendingPathComponent(filename)
         let options = PHAssetResourceRequestOptions()
         options.isNetworkAccessAllowed = true
@@ -178,8 +199,7 @@ final class TransferManager: ObservableObject {
         return ExportedFile(
             url: fileURL,
             filename: filename,
-            contentType: type.preferredMIMEType ?? "application/octet-stream",
-            isVideo: isVideo
+            contentType: type?.preferredMIMEType ?? "application/octet-stream"
         )
     }
 
@@ -219,15 +239,33 @@ final class TransferManager: ObservableObject {
                 return
             }
             var saved = 0
-            for item in items {
-                status = "Receiving \(item.name) (\(saved + 1) of \(items.count))…"
-                try await receive(item)
-                saved += 1
+            var failed = 0
+            var lastError = ""
+            let groups = Dictionary(grouping: items, by: { livePhotoKey($0.name) ?? $0.name })
+            for (index, key) in groups.keys.sorted().enumerated() {
+                let group = groups[key] ?? []
+                status = "Receiving \(index + 1) of \(groups.count)…"
+                do {
+                    try await receive(group)
+                    saved += 1
+                } catch {
+                    failed += 1
+                    lastError = error.localizedDescription
+                }
             }
-            status = "Saved \(saved) original file(s) to the iPhone Photos library"
+            status = "Saved \(saved) item(s) to Photos"
+            if failed > 0 {
+                status += "; \(failed) failed and stayed on the computer. \(lastError)"
+            }
         } catch {
             status = error.localizedDescription
         }
+    }
+
+    private func livePhotoKey(_ name: String) -> String? {
+        let stem = (name as NSString).deletingPathExtension
+        guard let range = stem.range(of: "__live-", options: .backwards) else { return nil }
+        return String(stem[range.lowerBound...])
     }
 
     private func baseURL() throws -> URL {
@@ -250,6 +288,9 @@ final class TransferManager: ObservableObject {
         components.path = path
         if let name = name {
             components.queryItems = [URLQueryItem(name: "name", value: name)]
+            // The server reads a literal "+" in a query as a space.
+            components.percentEncodedQuery = components.percentEncodedQuery?
+                .replacingOccurrences(of: "+", with: "%2B")
         }
         guard let url = components.url else { throw TransferError.invalidServer }
         return url
@@ -282,9 +323,9 @@ final class TransferManager: ObservableObject {
         }
     }
 
-    private func upload(_ file: ExportedFile) async throws {
+    private func upload(_ files: [ExportedFile]) async throws {
         let boundary = "----iPhonePhotoTransfer\(UUID().uuidString)"
-        let multipartURL = try makeMultipartFile(file: file, boundary: boundary)
+        let multipartURL = try makeMultipartFile(files: files, boundary: boundary)
         defer { try? FileManager.default.removeItem(at: multipartURL.deletingLastPathComponent()) }
         let url = try endpoint("/upload")
         var request = URLRequest(url: url)
@@ -296,7 +337,7 @@ final class TransferManager: ObservableObject {
         try ensureResponse(response, data: data)
     }
 
-    private func makeMultipartFile(file: ExportedFile, boundary: String) throws -> URL {
+    private func makeMultipartFile(files: [ExportedFile], boundary: String) throws -> URL {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -306,38 +347,71 @@ final class TransferManager: ObservableObject {
         }
         let output = try FileHandle(forWritingTo: target)
         defer { try? output.close() }
-        let filename = file.filename
-            .replacingOccurrences(of: "\\", with: "_")
-            .replacingOccurrences(of: "\"", with: "_")
-            .replacingOccurrences(of: "\r", with: "_")
-            .replacingOccurrences(of: "\n", with: "_")
-        let header = "--\(boundary)\r\nContent-Disposition: form-data; name=\"photos\"; filename=\"\(filename)\"\r\nContent-Type: \(file.contentType)\r\n\r\n"
-        output.write(Data(header.utf8))
-        let input = try FileHandle(forReadingFrom: file.url)
-        defer { try? input.close() }
-        while true {
-            let data = input.readData(ofLength: 1024 * 1024)
-            if data.isEmpty { break }
-            output.write(data)
+        for file in files {
+            let filename = file.filename
+                .replacingOccurrences(of: "\\", with: "_")
+                .replacingOccurrences(of: "\"", with: "_")
+                .replacingOccurrences(of: "\r", with: "_")
+                .replacingOccurrences(of: "\n", with: "_")
+            let header = "--\(boundary)\r\nContent-Disposition: form-data; name=\"photos\"; filename=\"\(filename)\"\r\nContent-Type: \(file.contentType)\r\n\r\n"
+            output.write(Data(header.utf8))
+            let input = try FileHandle(forReadingFrom: file.url)
+            defer { try? input.close() }
+            while true {
+                let data = input.readData(ofLength: 1024 * 1024)
+                if data.isEmpty { break }
+                output.write(data)
+            }
+            output.write(Data("\r\n".utf8))
         }
-        output.write(Data("\r\n--\(boundary)--\r\n".utf8))
+        output.write(Data("--\(boundary)--\r\n".utf8))
         return target
     }
 
-    private func receive(_ item: OutgoingItem) async throws {
-        let contentURL = try endpoint("/api/outgoing/content", name: item.name)
-        let (downloadedURL, response) = try await session.download(for: request(contentURL))
-        try ensureResponse(response)
+    private func receive(_ group: [OutgoingItem]) async throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
-        let fileURL = directory.appendingPathComponent(item.name)
-        try FileManager.default.moveItem(at: downloadedURL, to: fileURL)
-        try await saveToPhotos(fileURL: fileURL, isVideo: isVideo(name: item.name))
-        let acknowledgementURL = try endpoint("/api/outgoing/ack", name: item.name)
-        let (_, acknowledgementResponse) = try await session.data(for: request(acknowledgementURL, method: "POST"))
-        try ensureResponse(acknowledgementResponse)
+
+        var photo: URL?
+        var video: URL?
+        for item in group {
+            let contentURL = try endpoint("/api/outgoing/content", name: item.name)
+            let (downloadedURL, response) = try await session.download(for: request(contentURL))
+            try ensureResponse(response)
+            let fileURL = directory.appendingPathComponent(item.name)
+            try FileManager.default.moveItem(at: downloadedURL, to: fileURL)
+            if isVideo(name: item.name) {
+                video = fileURL
+            } else {
+                photo = fileURL
+            }
+        }
+
+        if let first = group.first, livePhotoKey(first.name) != nil {
+            guard group.count == 2, let photo = photo, let video = video else {
+                throw TransferError.incompleteLivePhoto
+            }
+            try await saveLivePhoto(photo: photo, video: video)
+        } else if let fileURL = photo ?? video {
+            try await saveToPhotos(fileURL: fileURL, isVideo: video != nil)
+        }
+
+        for item in group {
+            let acknowledgementURL = try endpoint("/api/outgoing/ack", name: item.name)
+            let (_, response) = try await session.data(for: request(acknowledgementURL, method: "POST"))
+            try ensureResponse(response)
+        }
+    }
+
+    nonisolated private func saveLivePhoto(photo: URL, video: URL) async throws {
+        try await ensurePhotosAccess()
+        try await PHPhotoLibrary.shared().performChanges {
+            let request = PHAssetCreationRequest.forAsset()
+            request.addResource(with: .photo, fileURL: photo, options: nil)
+            request.addResource(with: .pairedVideo, fileURL: video, options: nil)
+        }
     }
 
     private func isVideo(name: String) -> Bool {
@@ -378,11 +452,11 @@ final class TransferManager: ObservableObject {
     }
 
     private func ensurePhotosAccess() async throws {
-        let current = PHPhotoLibrary.authorizationStatus(for: .writeOnly)
+        let current = PHPhotoLibrary.authorizationStatus(for: .addOnly)
         if current == .authorized || current == .limited { return }
         if current == .notDetermined {
-            let requested = await withCheckedContinuation { (continuation: CheckedContinuation<PHPhotoLibrary.AuthorizationStatus, Never>) in
-                PHPhotoLibrary.requestAuthorization(for: .writeOnly) { status in
+            let requested = await withCheckedContinuation { (continuation: CheckedContinuation<PHAuthorizationStatus, Never>) in
+                PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
                     continuation.resume(returning: status)
                 }
             }

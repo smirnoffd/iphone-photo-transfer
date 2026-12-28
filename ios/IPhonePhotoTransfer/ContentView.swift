@@ -92,7 +92,7 @@ struct AssetPicker: UIViewControllerRepresentable {
 
     func makeUIViewController(context: Context) -> PHPickerViewController {
         var configuration = PHPickerConfiguration(photoLibrary: .shared())
-        configuration.filter = .imagesAndVideos
+        configuration.filter = .any(of: [.images, .videos])
         configuration.selectionLimit = 0
         let picker = PHPickerViewController(configuration: configuration)
         picker.delegate = context.coordinator

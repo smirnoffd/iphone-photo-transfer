@@ -1,0 +1,121 @@
+diff --git a/ios/IPhonePhotoTransfer/ContentView.swift b/ios/IPhonePhotoTransfer/ContentView.swift
+index a43cd4b..14ddb61 100644
+--- a/ios/IPhonePhotoTransfer/ContentView.swift
++++ b/ios/IPhonePhotoTransfer/ContentView.swift
+@@ -92,7 +92,7 @@ struct AssetPicker: UIViewControllerRepresentable {
+ 
+     func makeUIViewController(context: Context) -> PHPickerViewController {
+         var configuration = PHPickerConfiguration(photoLibrary: .shared())
+-        configuration.filter = .imagesAndVideos
++        configuration.filter = .any(of: [.images, .videos])
+         configuration.selectionLimit = 0
+         let picker = PHPickerViewController(configuration: configuration)
+         picker.delegate = context.coordinator
+diff --git a/ios/IPhonePhotoTransfer/TransferManager.swift b/ios/IPhonePhotoTransfer/TransferManager.swift
+index 1cc7107..49bb925 100644
+--- a/ios/IPhonePhotoTransfer/TransferManager.swift
++++ b/ios/IPhonePhotoTransfer/TransferManager.swift
+@@ -156,18 +156,20 @@ final class TransferManager: ObservableObject {
+     }
+ 
+     private func exportAsset(_ asset: PHAsset) async throws -> ExportedFile {
+-        let resourceManager = PHAssetResourceManager.default()
+-        let resources = resourceManager.assetResources(for: asset)
++        let resources = PHAssetResource.assetResources(for: asset)
+         if resources.contains(where: { $0.type == .pairedVideo }) {
+             throw TransferError.livePhotoNotSupported
+         }
+         let isVideo = asset.mediaType == .video
+-        guard let resource = resources.first(where: { isVideo ? $0.type == .video : $0.type == .photo }) ??
+-                resources.first(where: { isVideo ? $0.type == .fullSizeVideo : $0.type == .fullSizePhoto }) else {
++        let primaryType: PHAssetResourceType = isVideo ? .video : .photo
++        let fallbackType: PHAssetResourceType = isVideo ? .fullSizeVideo : .fullSizePhoto
++        let primary = resources.first(where: { $0.type == primaryType })
++        let fallback = resources.first(where: { $0.type == fallbackType })
++        guard let resource = primary ?? fallback else {
+             throw TransferError.invalidAsset
+         }
+         let type = UTType(resource.uniformTypeIdentifier) ?? (isVideo ? .movie : .image)
+-        let filename = resource.originalFilename ?? "asset.\(type.preferredFilenameExtension ?? (isVideo ? "mov" : "jpg"))"
++        let filename = resource.originalFilename
+         let directory = FileManager.default.temporaryDirectory
+             .appendingPathComponent(UUID().uuidString, isDirectory: true)
+         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+@@ -250,6 +252,9 @@ final class TransferManager: ObservableObject {
+         components.path = path
+         if let name = name {
+             components.queryItems = [URLQueryItem(name: "name", value: name)]
++            // The server reads a literal "+" in a query as a space.
++            components.percentEncodedQuery = components.percentEncodedQuery?
++                .replacingOccurrences(of: "+", with: "%2B")
+         }
+         guard let url = components.url else { throw TransferError.invalidServer }
+         return url
+@@ -378,11 +383,11 @@ final class TransferManager: ObservableObject {
+     }
+ 
+     private func ensurePhotosAccess() async throws {
+-        let current = PHPhotoLibrary.authorizationStatus(for: .writeOnly)
++        let current = PHPhotoLibrary.authorizationStatus(for: .addOnly)
+         if current == .authorized || current == .limited { return }
+         if current == .notDetermined {
+-            let requested = await withCheckedContinuation { (continuation: CheckedContinuation<PHPhotoLibrary.AuthorizationStatus, Never>) in
+-                PHPhotoLibrary.requestAuthorization(for: .writeOnly) { status in
++            let requested = await withCheckedContinuation { (continuation: CheckedContinuation<PHAuthorizationStatus, Never>) in
++                PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+                     continuation.resume(returning: status)
+                 }
+             }
+diff --git a/photo_transfer/server.py b/photo_transfer/server.py
+index 142f69b..d0a093e 100644
+--- a/photo_transfer/server.py
++++ b/photo_transfer/server.py
+@@ -448,7 +448,7 @@ class TransferHandler(BaseHTTPRequestHandler):
+         try:
+             while True:
+                 header_block = reader.read_until(b"\r\n\r\n", 64 * 1024)
+-                headers = Parser().parsestr(header_block.decode("iso-8859-1"))
++                headers = Parser().parsestr(header_block.decode("utf-8", errors="replace"))
+                 disposition = headers.get("Content-Disposition", "")
+                 params = _disposition_params(disposition)
+                 field_name = _parameter(params, "name", "content-disposition")
+@@ -463,6 +463,7 @@ class TransferHandler(BaseHTTPRequestHandler):
+                     continue
+                 if field_name != expected_field:
+                     reader.copy_until(reader.delimiter, _DiscardWriter(), content_length)
++                    ending = reader.read_until(b"\r\n", 1024, allow_eof=True)
+                 else:
+                     descriptor, temporary_name = tempfile.mkstemp(prefix="upload-", dir=directory)
+                     os.close(descriptor)
+diff --git a/tests/test_multipart.py b/tests/test_multipart.py
+new file mode 100644
+index 0000000..a5e1d98
+--- /dev/null
++++ b/tests/test_multipart.py
+@@ -0,0 +1,26 @@
++import io
++import tempfile
++import unittest
++from pathlib import Path
++
++from photo_transfer.server import TransferHandler
++
++
++def part(field: str, filename: str, data: bytes) -> bytes:
++    header = f'--b\r\nContent-Disposition: form-data; name="{field}"; filename="{filename}"\r\n\r\n'
++    return header.encode("utf-8") + data + b"\r\n"
++
++
++class MultipartTest(unittest.TestCase):
++    def test_unicode_name_after_unexpected_field(self) -> None:
++        body = part("other", "skip.jpg", b"no") + part("photos", "Фото 1+2.jpg", b"yes") + b"--b--\r\n"
++        handler = TransferHandler.__new__(TransferHandler)
++        handler.rfile = io.BytesIO(body)
++        with tempfile.TemporaryDirectory() as directory:
++            saved = handler._read_multipart(b"b", len(body), "photos", Path(directory))
++            self.assertEqual(saved, ["Фото 1+2.jpg"])
++            self.assertEqual((Path(directory) / saved[0]).read_bytes(), b"yes")
++
++
++if __name__ == "__main__":
++    unittest.main()

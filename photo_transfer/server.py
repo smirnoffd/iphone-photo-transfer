@@ -448,7 +448,7 @@ class TransferHandler(BaseHTTPRequestHandler):
         try:
             while True:
                 header_block = reader.read_until(b"\r\n\r\n", 64 * 1024)
-                headers = Parser().parsestr(header_block.decode("iso-8859-1"))
+                headers = Parser().parsestr(header_block.decode("utf-8", errors="replace"))
                 disposition = headers.get("Content-Disposition", "")
                 params = _disposition_params(disposition)
                 field_name = _parameter(params, "name", "content-disposition")
@@ -463,6 +463,7 @@ class TransferHandler(BaseHTTPRequestHandler):
                     continue
                 if field_name != expected_field:
                     reader.copy_until(reader.delimiter, _DiscardWriter(), content_length)
+                    ending = reader.read_until(b"\r\n", 1024, allow_eof=True)
                 else:
                     descriptor, temporary_name = tempfile.mkstemp(prefix="upload-", dir=directory)
                     os.close(descriptor)
